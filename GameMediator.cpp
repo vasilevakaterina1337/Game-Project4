@@ -8,7 +8,7 @@ GameMediator::GameMediator(GameField& f, std::shared_ptr<IObservable> bus, Base&
     : field(f), base(b), eventBus(bus), unitMgr(f), buildMgr(), resources(), combat(), logger(nullptr) {
 }
 
-void GameMediator::setLogger(std::shared_ptr<LoggingProxy> l) { 
+void GameMediator::setLogger(std::shared_ptr<LoggingProxy> l) {
     logger = l;
     base.setLogger(l);
 }
@@ -23,7 +23,7 @@ void GameMediator::addUnit(std::shared_ptr<Unit> unit, int x, int y) {
         eventBus->notify({ UnitEvent::Created, unit->getId() });
     }
     else {
-        std::cout << "Íåâîçìîæíî ðàçìåñòèòü þíèòà íà (" << x << "," << y << ").\n";
+        std::cout << "ÐÐµÐ²Ð¾Ð·Ð¼Ð¾Ð¶Ð½Ð¾ Ñ€Ð°Ð·Ð¼ÐµÑÑ‚Ð¸Ñ‚ÑŒ ÑŽÐ½Ð¸Ñ‚Ð° Ð½Ð° (" << x << "," << y << ").\n";
         if (logger) logger->log(LogEvent(LogLevel::WARNING_LEVEL, "BASE", "Failed to place unit at (" + std::to_string(x) + "," + std::to_string(y) + ")"));
     }
 }
@@ -31,7 +31,7 @@ void GameMediator::addUnit(std::shared_ptr<Unit> unit, int x, int y) {
 void GameMediator::moveUnit(int unitId, int x, int y) {
     auto u = unitMgr.getUnitById(unitId);
     if (!u) {
-        std::cout << "Þíèò íå íàéäåí\n";
+        std::cout << "Ð®Ð½Ð¸Ñ‚ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½\n";
         if (logger) logger->log(LogEvent(LogLevel::ERROR_LEVEL, "UNIT", "Unit not found: ID=" + std::to_string(unitId)));
         return;
     }
@@ -42,7 +42,7 @@ void GameMediator::moveUnit(int unitId, int x, int y) {
     if (field.getUnitAt(oldX, oldY) == u) field.removeUnit(oldX, oldY);
 
     if (field.addUnit(u, x, y)) {
-        std::cout << "[Ìåäèàòîð] Þíèò " << unitId << " ïåðåìåùåí\n";
+        std::cout << "[ÐœÐµÐ´Ð¸Ð°Ñ‚Ð¾Ñ€] Ð®Ð½Ð¸Ñ‚ " << unitId << " Ð¿ÐµÑ€ÐµÐ¼ÐµÑ‰ÐµÐ½\n";
         if (logger) {
             std::ostringstream ss;
             ss << "Unit " << *u << " moved to (" << x << "," << y << ")";
@@ -51,7 +51,7 @@ void GameMediator::moveUnit(int unitId, int x, int y) {
     }
     else {
         field.addUnit(u, oldX, oldY);
-        std::cout << "Íåâîçìîæíî ïåðåìåñòèòü þíèòà\n";
+        std::cout << "ÐÐµÐ²Ð¾Ð·Ð¼Ð¾Ð¶Ð½Ð¾ Ð¿ÐµÑ€ÐµÐ¼ÐµÑÑ‚Ð¸Ñ‚ÑŒ ÑŽÐ½Ð¸Ñ‚Ð°\n";
         if (logger) logger->log(LogEvent(LogLevel::WARNING_LEVEL, "UNIT", "Failed to move unit ID=" + std::to_string(unitId)));
     }
 }
@@ -64,7 +64,7 @@ void GameMediator::interactWithObject(int unitId, int x, int y) {
     auto obj = field.getObject(x, y);
     auto u = unitMgr.getUnitById(unitId);
     if (!obj || !u) {
-        std::cout << "Îáúåêò èëè þíèò íå íàéäåíû\n";
+        std::cout << "ÐžÐ±ÑŠÐµÐºÑ‚ Ð¸Ð»Ð¸ ÑŽÐ½Ð¸Ñ‚ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ñ‹\n";
         if (logger) logger->log(LogEvent(LogLevel::ERROR_LEVEL, "ENV", "Interact failed: unit or object not found"));
         return;
     }
@@ -88,7 +88,6 @@ void GameMediator::setObject(int x, int y, std::shared_ptr<NeutralObject> o) {
 
 void GameMediator::setBuilding(int x, int y, std::shared_ptr<Building> b) {
     field.addBuilding(b, x, y);
-    buildMgr.add(b);
 }
 
 void GameMediator::createUnit(int type, int x, int y) {
@@ -102,21 +101,21 @@ void GameMediator::createUnit(int type, int x, int y) {
     case 6: f = std::make_unique<TankFactory>(); break;
     case 7: f = std::make_unique<MedicFactory>(); break;
     default:
-        std::cout << "Íåâåðíûé òèï þíèòà\n";
+        std::cout << "ÐÐµÐ²ÐµÑ€Ð½Ñ‹Ð¹ Ñ‚Ð¸Ð¿ ÑŽÐ½Ð¸Ñ‚Ð°\n";
         if (logger) logger->log(LogEvent(LogLevel::ERROR_LEVEL, "USER", "Invalid unit type: " + std::to_string(type)));
         return;
     }
     int id = unitMgr.allocateId();
     auto u = std::shared_ptr<Unit>(f->createUnit(id).release());
     if (field.addUnit(u, x, y)) {
-        base.addUnit(u); 
+        base.addUnit(u);
         unitMgr.addExisting(u);
         eventBus->notify({ UnitEvent::Created, u->getId() });
         u->setLogger(logger);
-        std::cout << "[Ìåäèàòîð] Ñîçäàí " << u->getName() << " id=" << id << "\n";
+        std::cout << "[ÐœÐµÐ´Ð¸Ð°Ñ‚Ð¾Ñ€] Ð¡Ð¾Ð·Ð´Ð°Ð½ " << u->getName() << " id=" << id << "\n";
     }
     else {
-        std::cout << "Êëåòêà çàíÿòà\n";
+        std::cout << "ÐšÐ»ÐµÑ‚ÐºÐ° Ð·Ð°Ð½ÑÑ‚Ð°\n";
         if (logger) logger->log(LogEvent(LogLevel::WARNING_LEVEL, "BASE", "Cell occupied at (" + std::to_string(x) + "," + std::to_string(y) + ")"));
     }
 }
@@ -125,18 +124,18 @@ void GameMediator::resolveCombat(int attackerId, int targetId) {
     auto atk = unitMgr.getUnitById(attackerId);
     auto tgt = unitMgr.getUnitById(targetId);
     if (!atk || !tgt) {
-        std::cout << "Öåëü èëè àòàêóþùèé íå íàéäåíû\n";
+        std::cout << "Ð¦ÐµÐ»ÑŒ Ð¸Ð»Ð¸ Ð°Ñ‚Ð°ÐºÑƒÑŽÑ‰Ð¸Ð¹ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ñ‹\n";
         if (logger) logger->log(LogEvent(LogLevel::ERROR_LEVEL, "COMBAT", "Combat failed: unit not found"));
         return;
     }
 
     atk->setOrder("attack unit " + std::to_string(targetId));
-
     int dmg = combat.calculateDamage(*atk, *tgt, logger);
-    tgt->takeDamage(dmg);
 
+
+    tgt->takeDamage(dmg); 
     eventBus->notify({ UnitEvent::Damaged, targetId });
-    std::cout << "[Ìåäèàòîð] " << atk->getName() << " íàí¸ñ " << dmg << " óðîíà\n";
+    std::cout << "[ÐœÐµÐ´Ð¸Ð°Ñ‚Ð¾Ñ€] " << atk->getName() << " Ð½Ð°Ð½Ñ‘Ñ " << dmg << " ÑƒÑ€Ð¾Ð½Ð°\n";
 
     if (!tgt->isAlive()) {
         if (field.getUnitAt(tgt->getX(), tgt->getY()) == tgt) field.removeUnit(tgt->getX(), tgt->getY());
@@ -153,14 +152,14 @@ void GameMediator::resolveCombat(int attackerId, int targetId) {
 void GameMediator::collectResource(int unitId, int) {
     auto u = unitMgr.getUnitById(unitId);
     if (!u || u->getType() != UnitType::Worker) {
-        std::cout << "Íóæåí Ðàáî÷èé\n";
+        std::cout << "ÐÑƒÐ¶ÐµÐ½ Ð Ð°Ð±Ð¾Ñ‡Ð¸Ð¹\n";
         if (logger) logger->log(LogEvent(LogLevel::WARNING_LEVEL, "UNIT", "Only worker can collect resources"));
         return;
     }
 
     u->setOrder("collect");
     resources.addWood(50);
-    std::cout << "[Ìåäèàòîð] Ñîáðàíî 50 äåðåâà (âñåãî: " << resources.wood << ")\n";
+    std::cout << "[ÐœÐµÐ´Ð¸Ð°Ñ‚Ð¾Ñ€] Ð¡Ð¾Ð±Ñ€Ð°Ð½Ð¾ 50 Ð´ÐµÑ€ÐµÐ²Ð° (Ð²ÑÐµÐ³Ð¾: " << resources.wood << ")\n";
 
     if (logger) {
         std::ostringstream ss;
@@ -177,7 +176,7 @@ void GameMediator::healUnit(int medicId, int targetId) {
     auto m = unitMgr.getUnitById(medicId);
     auto t = unitMgr.getUnitById(targetId);
     if (!m || m->getType() != UnitType::Medic) {
-        std::cout << "Íóæåí Ìåäèê\n";
+        std::cout << "ÐÑƒÐ¶ÐµÐ½ ÐœÐµÐ´Ð¸Ðº\n";
         if (logger) logger->log(LogEvent(LogLevel::WARNING_LEVEL, "UNIT", "Only medic can heal"));
         return;
     }
@@ -188,7 +187,7 @@ void GameMediator::healUnit(int medicId, int targetId) {
 
     m->setOrder("heal unit " + std::to_string(targetId));
     t->heal(30);
-    std::cout << "[Ìåäèàòîð] Âûëå÷åíî 30 HP\n";
+    std::cout << "[ÐœÐµÐ´Ð¸Ð°Ñ‚Ð¾Ñ€] Ð’Ñ‹Ð»ÐµÑ‡ÐµÐ½Ð¾ 30 HP\n";
 
     if (logger) {
         std::ostringstream ss;
@@ -199,7 +198,7 @@ void GameMediator::healUnit(int medicId, int targetId) {
 
 void GameMediator::buildBuilding(const std::string& type, int x, int y) {
     if (x < 0 || x >= field.getWidth() || y < 0 || y >= field.getHeight()) {
-        std::cout << "[Îøèáêà] Êîîðäèíàòû âíå êàðòû.\n";
+        std::cout << "[ÐžÑˆÐ¸Ð±ÐºÐ°] ÐšÐ¾Ð¾Ñ€Ð´Ð¸Ð½Ð°Ñ‚Ñ‹ Ð²Ð½Ðµ ÐºÐ°Ñ€Ñ‚Ñ‹.\n";
         if (logger) logger->log(LogEvent(LogLevel::ERROR_LEVEL, "BASE", "Build failed: out of bounds"));
         return;
     }
@@ -211,7 +210,7 @@ void GameMediator::buildBuilding(const std::string& type, int x, int y) {
     else if (type == "powerplant") b = std::make_shared<PowerPlant>(x, y);
     else if (type == "hospital")   b = std::make_shared<Hospital>(x, y);
     else {
-        std::cout << "[Îøèáêà] Íåèçâåñòíûé òèï çäàíèÿ: " << type << "\n";
+        std::cout << "[ÐžÑˆÐ¸Ð±ÐºÐ°] ÐÐµÐ¸Ð·Ð²ÐµÑÑ‚Ð½Ñ‹Ð¹ Ñ‚Ð¸Ð¿ Ð·Ð´Ð°Ð½Ð¸Ñ: " << type << "\n";
         if (logger) logger->log(LogEvent(LogLevel::ERROR_LEVEL, "BASE", "Build failed: unknown type " + type));
         return;
     }
@@ -222,15 +221,15 @@ void GameMediator::buildBuilding(const std::string& type, int x, int y) {
 
     base.addBuilding(b);
     b->setLogger(logger);
-    setBuilding(x, y, b);
+    field.addBuilding(b, x, y);
     buildMgr.add(b);
-    buildMgr.setLogger(logger); 
-    std::cout << "[Ìåäèàòîð] Ïîñòðîåíî " << type << " íà (" << x << "," << y << ")\n";
+    buildMgr.setLogger(logger);
+    std::cout << "[ÐœÐµÐ´Ð¸Ð°Ñ‚Ð¾Ñ€] ÐŸÐ¾ÑÑ‚Ñ€Ð¾ÐµÐ½Ð¾ " << type << " Ð½Ð° (" << x << "," << y << ")\n";
 }
 
 void GameMediator::startResearch(const std::string& tech) {
     base.startResearch(tech);
-    std::cout << "[Ìåäèàòîð] Èññëåäîâàíèå " << tech << " çàïóùåíî\n";
+    std::cout << "[ÐœÐµÐ´Ð¸Ð°Ñ‚Ð¾Ñ€] Ð˜ÑÑÐ»ÐµÐ´Ð¾Ð²Ð°Ð½Ð¸Ðµ " << tech << " Ð·Ð°Ð¿ÑƒÑ‰ÐµÐ½Ð¾\n";
 }
 
 void GameMediator::distributeResources(const std::string& from, const std::string& to, int amount) {
@@ -241,7 +240,7 @@ void GameMediator::distributeResources(const std::string& from, const std::strin
 void GameMediator::produceUnit(int buildingId, const std::string& unitType) {
     auto b = buildMgr.getById(buildingId);
     if (!b) {
-        std::cout << "Çäàíèå íå íàéäåíî\n";
+        std::cout << "Ð—Ð´Ð°Ð½Ð¸Ðµ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ð¾\n";
         if (logger) logger->log(LogEvent(LogLevel::ERROR_LEVEL, "BASE", "Production failed: building not found"));
         return;
     }
@@ -259,23 +258,23 @@ void GameMediator::produceUnit(int buildingId, const std::string& unitType) {
 
 void GameMediator::getStats(const std::string& sub) const {
     if (sub.empty() || sub == "all") {
-        std::cout << "Ðåñóðñû: wood=" << resources.wood << " metal=" << resources.metal << " energy=" << resources.energy << "\n";
-        std::cout << "Þíèòû (" << unitMgr.all().size() << "):\n";
+        std::cout << "Ð ÐµÑÑƒÑ€ÑÑ‹: wood=" << resources.wood << " metal=" << resources.metal << " energy=" << resources.energy << "\n";
+        std::cout << "Ð®Ð½Ð¸Ñ‚Ñ‹ (" << unitMgr.all().size() << "):\n";
         for (auto& u : unitMgr.all()) {
             std::cout << "  #" << u->getId() << " " << u->getName()
                 << " HP=" << u->getHealth()
                 << " pos=(" << u->getX() << "," << u->getY() << ")"
                 << " order=" << u->getOrder() << "\n";
         }
-        std::cout << "Çäàíèÿ (" << buildMgr.all().size() << "):\n";
+        std::cout << "Ð—Ð´Ð°Ð½Ð¸Ñ (" << buildMgr.all().size() << "):\n";
         for (auto& b : buildMgr.all()) {
             std::cout << "  " << b->getType() << " pos=(" << b->getX() << "," << b->getY() << ")\n";
         }
         if (base.getResearchRemaining() > 0) {
-            std::cout << "Èññëåäîâàíèÿ: " << base.getResearchName() << " (îñòàëîñü " << base.getResearchRemaining() << ")\n";
+            std::cout << "Ð˜ÑÑÐ»ÐµÐ´Ð¾Ð²Ð°Ð½Ð¸Ñ: " << base.getResearchName() << " (Ð¾ÑÑ‚Ð°Ð»Ð¾ÑÑŒ " << base.getResearchRemaining() << ")\n";
         }
         else {
-            std::cout << "Èññëåäîâàíèÿ: íåò àêòèâíûõ\n";
+            std::cout << "Ð˜ÑÑÐ»ÐµÐ´Ð¾Ð²Ð°Ð½Ð¸Ñ: Ð½ÐµÑ‚ Ð°ÐºÑ‚Ð¸Ð²Ð½Ñ‹Ñ…\n";
         }
     }
     else if (sub == "units") {
